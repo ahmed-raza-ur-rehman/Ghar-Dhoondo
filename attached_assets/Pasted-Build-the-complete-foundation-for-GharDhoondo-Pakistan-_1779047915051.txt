@@ -1,0 +1,109 @@
+Build the complete foundation for GharDhoondo — Pakistan's #1 real estate web platform (like Zillow but for Pakistan). 
+
+Set up the full project structure with these exact technologies:
+- Backend: Node.js + Express.js
+- Frontend: React.js with JSX (no TypeScript for simplicity on free tier)
+- Styling: Tailwind CSS via CDN
+- Database: PostgreSQL via Supabase (connection string from env)
+- Authentication: JWT tokens + bcrypt
+- File Storage: Cloudinary for images
+- Email: Resend API
+- Maps: Leaflet.js + OpenStreetMap (free, no API key needed)
+
+Create this exact folder structure:
+ghardhoondo/
+├── server/
+│   ├── app.js                 (main Express server)
+│   ├── config/
+│   │   └── database.js        (Supabase PostgreSQL connection)
+│   ├── middleware/
+│   │   ├── auth.js            (JWT verification)
+│   │   └── adminOnly.js       (admin role check)
+│   ├── routes/
+│   │   ├── auth.js
+│   │   ├── properties.js
+│   │   ├── user.js
+│   │   ├── contacts.js
+│   │   ├── messages.js
+│   │   ├── rentals.js
+│   │   ├── loans.js
+│   │   ├── agents.js
+│   │   ├── notifications.js
+│   │   ├── upload.js
+│   │   └── admin.js
+│   └── utils/
+│       ├── pkrFormatter.js
+│       ├── emailService.js
+│       └── fraudDetection.js
+├── client/
+│   ├── index.html             (main HTML shell)
+│   ├── css/
+│   │   └── styles.css
+│   └── js/
+│       ├── app.js             (React app entry point)
+│       ├── components/
+│       │   ├── Navbar.jsx
+│       │   ├── PropertyCard.jsx
+│       │   ├── PropertyMap.jsx
+│       │   ├── SearchFilters.jsx
+│       │   ├── ContactModal.jsx
+│       │   ├── AuthModal.jsx
+│       │   └── Footer.jsx
+│       └── pages/
+│           ├── HomePage.jsx
+│           ├── SearchPage.jsx
+│           ├── PropertyDetailPage.jsx
+│           ├── AuthPage.jsx
+│           ├── FavoritesPage.jsx
+│           ├── UpdatesPage.jsx
+│           ├── RentalManagerPage.jsx
+│           ├── LoansPage.jsx
+│           ├── AdvertisePage.jsx
+│           ├── HelpCenterPage.jsx
+│           ├── InboxPage.jsx
+│           └── AdminPage.jsx
+├── package.json
+├── .env.example
+└── README.md
+
+In package.json include these dependencies:
+express, cors, dotenv, bcrypt, jsonwebtoken, pg, uuid, multer,
+express-rate-limit, cloudinary, resend, cookie-parser, helmet, express-validator
+
+In package.json scripts:
+- "start": "node server/app.js"
+- "dev": "node server/app.js"
+
+Create server/app.js as the main Express server:
+- Port: process.env.PORT || 3000
+- Serve client/ folder as static files
+- CORS enabled for same origin
+- JSON body parser
+- Cookie parser
+- Helmet for security headers
+- Mount all routes at /api/*
+- Catch-all route: serve client/index.html for React SPA routing
+- Health check: GET /api/health returns {status: "GharDhoondo API running", time: new Date()}
+
+Create server/config/database.js:
+- Connect to PostgreSQL using pg Pool
+- Use process.env.DATABASE_URL
+- SSL: {rejectUnauthorized: false} (required for Supabase)
+- Export pool for use in all routes
+
+Create client/index.html:
+- Load React 18 + ReactDOM via CDN (unpkg)
+- Load Babel standalone for JSX
+- Load Tailwind CSS via CDN
+- Load Leaflet CSS + JS via CDN
+- Load Lucide icons via CDN
+- Mount React app to <div id="root">
+- Include all JS component files as <script type="text/babel">
+
+Create .env.example showing all required environment variables:
+DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY, JWT_SECRET, JWT_REFRESH_SECRET,
+FIREBASE_PROJECT_ID, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET,
+RESEND_API_KEY, ADMIN_EMAIL, NODE_ENV, PORT
+
+IMPORTANT: All secrets come from process.env — never hardcode any values.
+Admin email is: tehzeeb.x51214@gmail.com (reference only, stored in env).
