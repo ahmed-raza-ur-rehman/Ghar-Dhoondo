@@ -177,6 +177,7 @@ export interface CreatePropertyRequest {
   sizeUnit?: CreatePropertyRequestSizeUnit;
   images?: string[];
   amenities?: string[];
+  contactPhone?: string;
   latitude?: number;
   longitude?: number;
 }
@@ -203,6 +204,24 @@ export interface CitySummary {
 
 export interface AddFavoriteRequest {
   propertyId: string;
+}
+
+export interface RequestUploadUrlBody {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export type RequestUploadUrlResponseMetadata = {
+  name?: string;
+  size?: number;
+  contentType?: string;
+};
+
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: RequestUploadUrlResponseMetadata;
 }
 
 export type ListPropertiesParams = {

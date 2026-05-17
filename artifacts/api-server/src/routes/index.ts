@@ -5,10 +5,12 @@ import propertiesRouter from "./properties";
 import agentsRouter from "./agents";
 import favoritesRouter from "./favorites";
 import userRouter from "./user";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(storageRouter);
 router.use(authRouter);
 router.use(propertiesRouter);
 router.use(agentsRouter);

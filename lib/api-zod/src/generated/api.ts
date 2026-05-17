@@ -9,6 +9,26 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Request a presigned upload URL
+ */
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().optional(),
+  "size": zod.number().optional(),
+  "contentType": zod.string().optional()
+}).optional()
+})
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -116,6 +136,7 @@ export const CreatePropertyBody = zod.object({
   "sizeUnit": zod.enum(['marla', 'kanal', 'sqft']).optional(),
   "images": zod.array(zod.string()).optional(),
   "amenities": zod.array(zod.string()).optional(),
+  "contactPhone": zod.string().optional(),
   "latitude": zod.number().optional(),
   "longitude": zod.number().optional()
 })
