@@ -11,11 +11,6 @@ router.get("/user/profile", authenticateToken, async (req: AuthRequest, res) => 
     return;
   }
 
-  if (!db) {
-    res.status(503).json({ message: "Database not configured" });
-    return;
-  }
-
   try {
     const rows = await db
       .select()
@@ -51,11 +46,6 @@ router.put("/user/profile", authenticateToken, async (req: AuthRequest, res) => 
     return;
   }
 
-  if (!db) {
-    res.status(503).json({ message: "Database not configured" });
-    return;
-  }
-
   const { name, phone, city, avatar } = req.body as {
     name?: string;
     phone?: string;
@@ -64,7 +54,7 @@ router.put("/user/profile", authenticateToken, async (req: AuthRequest, res) => 
   };
 
   try {
-    const updates: Record<string, unknown> = {};
+    const updates: Record<string, unknown> = { updatedAt: new Date() };
     if (name !== undefined) updates.name = name;
     if (phone !== undefined) updates.phone = phone;
     if (city !== undefined) updates.city = city;

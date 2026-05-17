@@ -13,17 +13,24 @@ export interface PropertyCardData {
   id: string;
   title: string;
   price: number;
+  priceDisplay?: string | null;
   type: string;
-  purpose: "sale" | "rent";
+  purpose?: "sale" | "rent";
+  listingType?: string | null;
   city: string;
   area?: string | null;
   bedrooms?: number | null;
   bathrooms?: number | null;
   size?: number | null;
   sizeUnit?: string | null;
+  areaMarla?: string | null;
+  areaSqft?: number | null;
   images?: string[] | null;
+  mainImageUrl?: string | null;
   isFeatured?: boolean;
   agentName?: string | null;
+  contactPhone?: string | null;
+  contactWhatsapp?: string | null;
 }
 
 interface Props {
@@ -55,7 +62,10 @@ export default function PropertyCard({
 }: Props) {
   const colors = useColors();
 
-  const hasImage = property.images && property.images.length > 0;
+  const isForRent =
+    property.listingType === "for_rent" || property.purpose === "rent";
+  const hasImage =
+    (property.images && property.images.length > 0) || !!property.mainImageUrl;
 
   return (
     <TouchableOpacity
@@ -95,12 +105,12 @@ export default function PropertyCard({
             styles.purposeBadge,
             {
               backgroundColor:
-                property.purpose === "sale" ? colors.primary : colors.accent,
+                isForRent ? colors.accent : colors.primary,
             },
           ]}
         >
-          <Text style={[styles.purposeText, { color: property.purpose === "sale" ? colors.primaryForeground : "#141F1A" }]}>
-            {property.purpose === "sale" ? "For Sale" : "For Rent"}
+          <Text style={[styles.purposeText, { color: isForRent ? "#141F1A" : colors.primaryForeground }]}>
+            {isForRent ? "For Rent" : "For Sale"}
           </Text>
         </View>
 
@@ -124,8 +134,8 @@ export default function PropertyCard({
           style={[styles.price, { color: colors.primary }]}
           numberOfLines={1}
         >
-          PKR {formatPKR(Number(property.price))}
-          {property.purpose === "rent" && (
+          {property.priceDisplay ?? `PKR ${formatPKR(Number(property.price))}`}
+          {isForRent && (
             <Text style={[styles.perMonth, { color: colors.mutedForeground }]}>
               {" "}
               / mo

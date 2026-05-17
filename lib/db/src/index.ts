@@ -4,10 +4,13 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-export const db = process.env.DATABASE_URL
-  ? drizzle(new Pool({ connectionString: process.env.DATABASE_URL }), {
-      schema,
-    })
-  : null;
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is required — provision the Replit database");
+}
+
+export const db = drizzle(
+  new Pool({ connectionString: process.env.DATABASE_URL }),
+  { schema },
+);
 
 export * from "./schema";

@@ -11,11 +11,6 @@ router.get("/favorites", authenticateToken, async (req: AuthRequest, res) => {
     return;
   }
 
-  if (!db) {
-    res.json([]);
-    return;
-  }
-
   try {
     const rows = await db
       .select({ property: propertiesTable, agent: usersTable })
@@ -51,11 +46,6 @@ router.post("/favorites", authenticateToken, async (req: AuthRequest, res) => {
     return;
   }
 
-  if (!db) {
-    res.status(503).json({ message: "Database not configured" });
-    return;
-  }
-
   try {
     await db
       .insert(favoritesTable)
@@ -77,11 +67,6 @@ router.delete(
 
     if (!req.userId) {
       res.status(401).json({ message: "Unauthorized" });
-      return;
-    }
-
-    if (!db) {
-      res.status(503).json({ message: "Database not configured" });
       return;
     }
 

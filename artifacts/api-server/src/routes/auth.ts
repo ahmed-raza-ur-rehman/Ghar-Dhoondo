@@ -23,13 +23,6 @@ router.post("/auth/register", async (req, res) => {
     return;
   }
 
-  if (!db) {
-    res
-      .status(503)
-      .json({ message: "Database not configured. Set DATABASE_URL." });
-    return;
-  }
-
   try {
     const existing = await db
       .select()
@@ -51,14 +44,14 @@ router.post("/auth/register", async (req, res) => {
       email,
       passwordHash,
       phone: phone ?? null,
-      role: "user",
+      role: "buyer",
     });
 
-    const token = generateToken(id, "user");
+    const token = generateToken(id, "buyer");
 
     res.status(201).json({
       token,
-      user: { id, name, email, phone, role: "user" },
+      user: { id, name, email, phone, role: "buyer" },
     });
   } catch (err) {
     req.log.error({ err }, "Register failed");
@@ -71,13 +64,6 @@ router.post("/auth/login", async (req, res) => {
 
   if (!email || !password) {
     res.status(400).json({ message: "Email and password are required" });
-    return;
-  }
-
-  if (!db) {
-    res
-      .status(503)
-      .json({ message: "Database not configured. Set DATABASE_URL." });
     return;
   }
 
@@ -100,6 +86,11 @@ router.post("/auth/login", async (req, res) => {
       res.status(401).json({ message: "Invalid credentials" });
       return;
     }
+
+    await db
+      .update(usersTable)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(usersTable.id, user.id));
 
     const token = generateToken(user.id, user.role);
 
