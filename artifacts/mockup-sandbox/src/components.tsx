@@ -1,11 +1,20 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, Heart, LogIn, Search, UserCircle2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronDown,
+  Heart,
+  Home,
+  LogIn,
+  Menu,
+  Search,
+  UserCircle2,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 type Property = {
+  id: string;
   title: string;
   city: string;
   price: string;
@@ -14,43 +23,95 @@ type Property = {
   baths?: number;
   area?: string;
   image?: string;
+  status?: "for_sale" | "for_rent";
+  description?: string;
+  phone?: string;
+  email?: string;
 };
 
-export function Navbar() {
+type Session = { token: string | null; user: { name: string; email: string } | null };
+
+function useSession() {
+  const [session, setSession] = useState<Session>(() => ({
+    token: window.localStorage.getItem("ghardhoondo_token"),
+    user: null,
+  }));
+
+  useEffect(() => {
+    const sync = () => setSession({ token: window.localStorage.getItem("ghardhoondo_token"), user: session.user });
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [session.user]);
+
+  return {
+    ...session,
+    setToken(token: string | null) {
+      if (token) window.localStorage.setItem("ghardhoondo_token", token);
+      else window.localStorage.removeItem("ghardhoondo_token");
+      setSession((prev) => ({ ...prev, token }));
+    },
+    logout() {
+      window.localStorage.removeItem("ghardhoondo_token");
+      setSession({ token: null, user: null });
+    },
+  };
+}
+
+export function Navbar({ onNavigate }: { onNavigate: (page: string) => void }) {
   const [open, setOpen] = useState(false);
-  const loggedIn = true;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { token, logout } = useSession();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div>
-          <p className="text-lg font-bold tracking-tight text-emerald-700">GharDhoondo</p>
-          <p className="text-xs text-muted-foreground">Pakistan real estate made simple</p>
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+            <Home className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-lg font-bold tracking-tight text-emerald-700">GharDhoondo</p>
+            <p className="text-xs text-muted-foreground">Pakistan real estate made simple</p>
+          </div>
         </div>
-        {!loggedIn ? (
+        <div className="hidden items-center gap-2 md:flex">
+          <button onClick={() => onNavigate("home")} className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Home</button>
+          <button onClick={() => onNavigate("search")} className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Search</button>
+        </div>
+        {!token ? (
           <div className="flex items-center gap-2">
-            <Button variant="outline" className="rounded-full px-4">
+            <Button variant="outline" className="rounded-full px-4" onClick={() => onNavigate("auth")}>
               Login
             </Button>
-            <Button className="rounded-full px-4">Sign up</Button>
+            <Button className="rounded-full px-4" onClick={() => onNavigate("auth")}>Sign up</Button>
           </div>
         ) : (
           <div className="relative">
-            <Button variant="outline" className="rounded-full px-4" onClick={() => setOpen((v) => !v)}>
+            <Button variant="outline" className="rounded-full px-4" onClick={() => setMenuOpen((v) => !v)}>
               <UserCircle2 className="h-4 w-4" />
               Profile
               <ChevronDown className="h-4 w-4" />
             </Button>
-            {open ? (
+            {menuOpen ? (
               <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-border bg-white shadow-lg">
-                <button className="w-full px-4 py-3 text-left text-sm hover:bg-muted">Dashboard</button>
-                <button className="w-full px-4 py-3 text-left text-sm hover:bg-muted">Saved properties</button>
-                <button className="w-full px-4 py-3 text-left text-sm hover:bg-muted">Sign out</button>
+                <button onClick={() => onNavigate("add")} className="w-full px-4 py-3 text-left text-sm hover:bg-muted">Add Property</button>
+                <button onClick={logout} className="w-full px-4 py-3 text-left text-sm hover:bg-muted">Logout</button>
               </div>
             ) : null}
           </div>
         )}
+        <button onClick={() => setOpen((v) => !v)} className="rounded-full border border-border p-2 md:hidden">
+          <Menu className="h-5 w-5" />
+        </button>
       </div>
+      {open ? (
+        <div className="border-t border-border bg-white px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-2">
+            <button onClick={() => onNavigate("home")} className="rounded-xl px-3 py-2 text-left hover:bg-slate-100">Home</button>
+            <button onClick={() => onNavigate("search")} className="rounded-xl px-3 py-2 text-left hover:bg-slate-100">Search</button>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }
@@ -128,12 +189,20 @@ export function AuthModal() {
 
   async function submit() {
     setMessage("Sending...");
-    const res = await fetch("/api/auth", {
+    const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/signup";
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, email, password, name }),
+      body: JSON.stringify(mode === "login" ? { email, password } : { name, email, password }),
     });
-    setMessage(res.ok ? "Done" : "Request failed");
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token) window.localStorage.setItem("ghardhoondo_token", data.token);
+      setMessage("Done");
+      window.dispatchEvent(new Event("storage"));
+    } else {
+      setMessage("Request failed");
+    }
   }
 
   return (
@@ -160,33 +229,172 @@ export function AuthModal() {
   );
 }
 
-export function App() {
-  const [results, setResults] = useState<Property[]>([
-    { title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "house", beds: 4, baths: 5, area: "10 Marla" },
-    { title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "apartment", beds: 3, baths: 3, area: "1800 sqft" },
-  ]);
+function HomePage({ onNavigate }: { onNavigate: (page: string) => void }) {
+  const featured = useMemo(() => [
+    { id: "1", title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "For Sale", beds: 4, baths: 5, area: "10 Marla", image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1200&auto=format&fit=crop", status: "for_sale" as const },
+    { id: "2", title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "For Sale", beds: 3, baths: 3, area: "1800 sqft", image: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200&auto=format&fit=crop", status: "for_sale" as const },
+  ], []);
 
-  const handleSearch = (filters: { city: string; price: string; type: string }) => {
-    setResults((prev) => prev.filter((p) => p.city.toLowerCase().includes(filters.city.toLowerCase()) && p.type.includes(filters.type)));
+  return (
+    <div className="space-y-6">
+      <section className="rounded-[2rem] bg-gradient-to-br from-emerald-700 via-emerald-600 to-lime-500 px-6 py-12 text-white shadow-2xl sm:px-10">
+        <div className="max-w-2xl space-y-4">
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-100">Pakistan Homes Marketplace</p>
+          <h1 className="text-4xl font-bold leading-tight sm:text-6xl">Find your next home in Pakistan.</h1>
+          <p className="text-base text-emerald-50 sm:text-lg">Search verified listings, compare neighborhoods, and connect with sellers instantly.</p>
+          <SearchFilters onSearch={() => onNavigate("search")} />
+        </div>
+      </section>
+      <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {featured.map((property) => <PropertyCard key={property.id} property={property} />)}
+      </section>
+    </div>
+  );
+}
+
+function SearchPage({ onNavigate }: { onNavigate: (page: string) => void }) {
+  const [filters, setFilters] = useState({ city: "", price: "", type: "" });
+  const properties = useMemo(() => [
+    { id: "1", title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "house", beds: 4, baths: 5, area: "10 Marla", image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1200&auto=format&fit=crop" },
+    { id: "2", title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "apartment", beds: 3, baths: 3, area: "1800 sqft", image: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200&auto=format&fit=crop" },
+    { id: "3", title: "Commercial Plot", city: "Islamabad", price: "PKR 9.6 Crore", type: "plot", beds: 0, baths: 0, area: "1 Kanal", image: "https://images.unsplash.com/photo-1502672023488-70e25813eb80?q=80&w=1200&auto=format&fit=crop" },
+  ], []);
+
+  const filtered = properties.filter((p) =>
+    (!filters.city || p.city.toLowerCase().includes(filters.city.toLowerCase())) &&
+    (!filters.type || p.type === filters.type) &&
+    (!filters.price || true),
+  );
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+      <aside className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold">Search Filters</h2>
+        <div className="space-y-3">
+          <Input placeholder="City" className="h-11 rounded-2xl" value={filters.city} onChange={(e) => setFilters((prev) => ({ ...prev, city: e.target.value }))} />
+          <select className="h-11 w-full rounded-2xl border border-input bg-background px-3 text-sm" value={filters.price} onChange={(e) => setFilters((prev) => ({ ...prev, price: e.target.value }))}>
+            <option value="">Price range</option>
+            <option value="0-5000000">Up to 50 lakh</option>
+            <option value="5000000-15000000">50 lakh - 1.5 crore</option>
+            <option value="15000000+">1.5 crore+</option>
+          </select>
+          <select className="h-11 w-full rounded-2xl border border-input bg-background px-3 text-sm" value={filters.type} onChange={(e) => setFilters((prev) => ({ ...prev, type: e.target.value }))}>
+            <option value="">Listing type</option>
+            <option value="house">House</option>
+            <option value="apartment">Apartment</option>
+            <option value="plot">Plot</option>
+            <option value="commercial">Commercial</option>
+          </select>
+          <Button className="h-11 w-full rounded-2xl" onClick={() => setFilters({ ...filters })}>Apply Filters</Button>
+        </div>
+      </aside>
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-xl font-semibold">Properties</h2>
+          <p className="text-sm text-muted-foreground">{filtered.length} results</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((property) => (
+            <div key={property.id} onClick={() => onNavigate(`detail:${property.id}`)} className="cursor-pointer">
+              <PropertyCard property={property} />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PropertyDetailPage({ id, onNavigate }: { id: string; onNavigate: (page: string) => void }) {
+  const property = {
+    id,
+    title: "Modern House in DHA",
+    city: "Karachi",
+    price: "PKR 4.2 Crore",
+    status: "For Sale",
+    image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1600&auto=format&fit=crop",
+    description: "A beautiful family home with premium finishes, generous rooms, and a secure neighborhood.",
+    beds: 4,
+    baths: 5,
+    area: "10 Marla",
+    phone: "+92 300 1234567",
+    email: "seller@example.com",
   };
 
-  const grid = useMemo(() => results, [results]);
+  return (
+    <div className="space-y-6">
+      <img src={property.image} alt={property.title} className="h-72 w-full rounded-[2rem] object-cover sm:h-[28rem]" />
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">{property.status}</span>
+            <span className="text-sm text-muted-foreground">{property.city}</span>
+          </div>
+          <h1 className="text-3xl font-bold sm:text-5xl">{property.title}</h1>
+          <p className="text-lg font-semibold text-emerald-700">{property.price}</p>
+          <p className="max-w-3xl text-muted-foreground">{property.description}</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">Beds</p><p className="text-xl font-semibold">{property.beds}</p></div>
+            <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">Baths</p><p className="text-xl font-semibold">{property.baths}</p></div>
+            <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">Area</p><p className="text-xl font-semibold">{property.area}</p></div>
+            <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">City</p><p className="text-xl font-semibold">{property.city}</p></div>
+          </div>
+        </div>
+        <div className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+          <h3 className="text-lg font-semibold">Contact Seller</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Tap below to reveal phone and email details.</p>
+          <div className="mt-4 space-y-3 rounded-2xl bg-slate-50 p-4">
+            <p className="font-medium">{property.phone}</p>
+            <p className="font-medium">{property.email}</p>
+          </div>
+          <Button className="mt-4 w-full rounded-2xl" onClick={() => alert(`${property.phone}\n${property.email}`)}>Contact Seller</Button>
+          <Button variant="outline" className="mt-3 w-full rounded-2xl" onClick={() => onNavigate("search")}>Back to Search</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthPage() {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <AuthModal />
+    </div>
+  );
+}
+
+function AddPropertyPage() {
+  return (
+    <div className="rounded-3xl border border-border bg-white p-6 shadow-sm">
+      <h2 className="text-2xl font-bold">Add Property</h2>
+      <p className="mt-2 text-muted-foreground">Use the backend listing form from your main app here if needed.</p>
+    </div>
+  );
+}
+
+export function App() {
+  const [page, setPage] = useState(window.location.hash.replace("#", "") || "home");
+
+  useEffect(() => {
+    const sync = () => setPage(window.location.hash.replace("#", "") || "home");
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  const navigate = (next: string) => {
+    window.location.hash = next;
+    setPage(next);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar />
-      <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
-        <section className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr] lg:items-center">
-          <div className="space-y-4">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">Find your next home in Pakistan</h1>
-            <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Search listings, save favorites, and connect with agents from a responsive mobile-first interface.</p>
-            <SearchFilters onSearch={handleSearch} />
-          </div>
-          <AuthModal />
-        </section>
-        <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {grid.map((property) => <PropertyCard key={property.title} property={property} />)}
-        </section>
+      <Navbar onNavigate={navigate} />
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {page === "home" ? <HomePage onNavigate={navigate} /> : null}
+        {page === "search" ? <SearchPage onNavigate={navigate} /> : null}
+        {page.startsWith("detail:") ? <PropertyDetailPage id={page.split(":")[1]} onNavigate={navigate} /> : null}
+        {page === "auth" ? <AuthPage /> : null}
+        {page === "add" ? <AddPropertyPage /> : null}
       </main>
     </div>
   );
