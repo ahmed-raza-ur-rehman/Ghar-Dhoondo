@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useColors } from "@/hooks/useColors";
-import { useAuth } from "@/app/spa";
+import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { useCreateProperty } from "@workspace/api-client-react";
 
@@ -83,24 +83,26 @@ export default function PostScreen() {
       return;
     }
     setIsUploading(true);
-    const uploadedPaths = images.length ? (await Promise.all(images.map((img) => uploadImageToStorage(img, token)))).filter(Boolean) as string[] : [];
-    setIsUploading(false);
+    const uploadedPaths = images.length
+      ? ((await Promise.all(images.map((img) => uploadImageToStorage(img, token)))).filter(Boolean) as string[])
+      : [];
 
     try {
       await createMutation.mutateAsync({
         data: {
           title,
           description,
-          price: parseFloat(price),
+          price_pkr: parseFloat(price),
           type,
-          purpose,
-          city,
-          area: area || undefined,
+          listing_type: purpose === "rent" ? "for_rent" : "for_sale",
+          address_city: city,
+          address_area: area || undefined,
           bedrooms: bedrooms ? parseInt(bedrooms) : undefined,
           bathrooms: bathrooms ? parseInt(bathrooms) : undefined,
-          size: sizeMarla ? parseFloat(sizeMarla) : undefined,
-          sizeUnit: sizeMarla ? "marla" : undefined,
+          size_marla: sizeMarla ? parseFloat(sizeMarla) : undefined,
+          size_unit: sizeMarla ? "marla" : undefined,
           contactPhone: contactPhone || undefined,
+          main_image_url: uploadedPaths[0] ?? undefined,
           images: uploadedPaths.length > 0 ? uploadedPaths : undefined,
         },
       });
@@ -108,6 +110,8 @@ export default function PostScreen() {
       Alert.alert("Listed!", "Your property has been posted.", [{ text: "OK", onPress: () => router.push("/(tabs)/search") }]);
     } catch {
       Alert.alert("Error", "Failed to post property. Please try again.");
+    } finally {
+      setIsUploading(false);
     }
   }
 
@@ -148,6 +152,7 @@ export default function PostScreen() {
       </View>
       <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Location & Price</Text>
+        <TextInput style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.muted }]} placeholder="Area" placeholderTextColor={colors.mutedForeground} value={area} onChangeText={setArea} />
         <TextInput style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.muted }]} placeholder="City" placeholderTextColor={colors.mutedForeground} value={city} onChangeText={setCity} />
         <TextInput style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.muted }]} placeholder="Price" placeholderTextColor={colors.mutedForeground} value={price} onChangeText={setPrice} keyboardType="numeric" />
         <TextInput style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.muted }]} placeholder="Phone / WhatsApp" placeholderTextColor={colors.mutedForeground} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" />

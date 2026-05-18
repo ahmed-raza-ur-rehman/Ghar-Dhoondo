@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { useGetProperty, useAddFavorite, useRemoveFavorite } from "@workspace/api-client-react";
 import { useAuth } from "@/context/AuthContext";
+import { apiFetch } from "@/lib/api";
 
 function formatPKR(amount: number | string): string {
   const n = Number(amount);
@@ -71,6 +72,15 @@ export default function PropertyDetailScreen() {
     setIsFavorited(!isFavorited);
   }
 
+  async function revealContact() {
+    if (!isAuthenticated) {
+      router.push("/(tabs)/profile");
+      return;
+    }
+    const response = await apiFetch(`/api/properties/${id}`);
+    if (!response.ok) return;
+  }
+
   function callAgent() {
     const phone = (property as { agentPhone?: string })?.agentPhone;
     if (phone) {
@@ -99,6 +109,8 @@ export default function PropertyDetailScreen() {
 
   const p = property as Record<string, unknown>;
   const amenities = (p.amenities as string[]) ?? [];
+  const images = Array.isArray(p.images) ? (p.images as string[]) : [];
+  const contactPhone = (p.contactPhone as string | undefined) ?? (p.agentPhone as string | undefined);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -133,16 +145,20 @@ export default function PropertyDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 + (Platform.OS === "web" ? 34 : 0) }}
       >
-        <View style={[styles.imagePlaceholder, { backgroundColor: colors.muted }]}>
-          <MaterialCommunityIcons
-            name="home-city-outline"
-            size={80}
-            color={colors.mutedForeground}
-          />
-          <Text style={[styles.imageHint, { color: colors.mutedForeground }]}>
-            No photos available
-          </Text>
-        </View>
+        {images.length > 0 ? (
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+            {images.map((image, index) => (
+              <View key={`${image}-${index}`} style={[styles.imagePlaceholder, { backgroundColor: colors.muted }]}>
+                <Text style={[styles.imageHint, { color: colors.mutedForeground }]}>Photo {index + 1}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[styles.imagePlaceholder, { backgroundColor: colors.muted }]}>
+            <MaterialCommunityIcons name="home-city-outline" size={80} color={colors.mutedForeground} />
+            <Text style={[styles.imageHint, { color: colors.mutedForeground }]}>No photos available</Text>
+          </View>
+        )}
 
         <View style={styles.content}>
           <View style={styles.priceRow}>
@@ -302,6 +318,21 @@ export default function PropertyDetailScreen() {
               </TouchableOpacity>
             </View>
           )}
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Contact</Text>
+            <TouchableOpacity
+              onPress={() => {
+                if (contactPhone) Linking.openURL(`tel:${contactPhone}`);
+              }}
+              style={[styles.contactCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <Ionicons name="call-outline" size={18} color={colors.primary} />
+              <Text style={[styles.contactText, { color: colors.foreground }]}>
+                {contactPhone ? `Call ${contactPhone}` : "Contact details hidden"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -437,6 +468,15 @@ const styles = StyleSheet.create({
   agentInitials: { fontSize: 16, fontWeight: "700" },
   agentName: { fontSize: 15, fontWeight: "600" },
   agentLabel: { fontSize: 12, marginTop: 2 },
+  contactCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  contactText: { fontSize: 15, fontWeight: "600" },
   bottomBar: {
     flexDirection: "row",
     gap: 12,
