@@ -1,0 +1,52 @@
+To complete your project while staying within Replit's strict free-tier AI limits, you need to consolidate everything into a single, high-efficiency "master" instruction.
+
+Since you have already set up your database, you do not need to repeat those steps. **Copy and paste the following prompt entirely into your Replit Agent.**
+
+---
+
+### The "All-in-One" Master Prompt
+
+"I have already initialized the project structure and database schema. Now, please finalize the entire application by executing the following tasks in one go, optimizing for minimal token usage:
+
+**1. Dependency Setup:**
+Update `package.json` to include: `express, cors, dotenv, bcrypt, jsonwebtoken, pg, uuid, multer, cloudinary, resend, helmet`.
+
+**2. Backend Logic (Combine into streamlined files):**
+
+* **server/app.js:** Setup the Express server with Helmet, CORS, and static serving for the `client/` folder. Add a global error handler and a catch-all route that serves `client/index.html`.
+* **server/config/database.js:** Ensure the pool connection using `process.env.DATABASE_URL` is exported for use in all route files.
+* **server/middleware/auth.js:** Create `verifyToken` and `adminOnly` middleware.
+* **server/routes/unifiedRoutes.js:** Create a single file to handle essential API routes:
+* `POST /api/auth/signup` & `signin` (with JWT).
+* `GET /api/properties/search` (the main search API).
+* `POST /api/properties` (listing creation).
+* `POST /api/contacts` (lead capture).
+* `POST /api/upload/property` (using Multer + Cloudinary).
+* `GET /api/admin/dashboard` (admin stats).
+
+
+
+**3. Frontend Logic (Minimalist SPA):**
+
+* **client/index.html:** Keep as the React shell.
+* **client/js/app.js:** Implement a lightweight Router using `React.useState` for 'page' (home, search, detail, admin).
+* **client/js/components.js:** Combine the primary components (`Navbar`, `PropertyCard`, `SearchFilters`, `AuthModal`) into this single file to save space.
+* **client/js/pages.js:** Combine the primary pages (`HomePage`, `SearchPage`, `PropertyDetailPage`, `AdminPage`) into this single file.
+
+**4. Implementation Instructions:**
+
+* Use environment variables for all secrets (`SUPABASE_URL`, `CLOUDINARY_API_KEY`, etc.).
+* For the Search API, implement a basic SQL dynamic query builder.
+* For the Frontend, use Tailwind CDN classes directly in JSX.
+* Ensure the `AdminPage` provides simple buttons to 'ban' users or 'delete' listings based on the database roles.
+
+Please write the code efficiently. Do not repeat folder creation logic if files already exist. Focus on making the `client` and `server` functional so I can run `npm start`."
+
+---
+
+### Pro-Tips for Success on the Free Tier:
+
+1. **Do not paste the previous long prompts again.** The AI already has the context from your previous chat.
+2. **Focus on the errors:** If Replit throws an error after this prompt, ask it to "Fix the error in [filename]" instead of asking it to rebuild the whole app.
+3. **Manual Tweaks:** If the AI starts hitting a limit, it might leave out some code. You can manually create or edit the remaining files by clicking the "Files" tab on the left sidebar in Replit.
+4. **Database check:** Since your database is already set up, ensure you have your connection strings in the "Secrets" tab as you previously did, otherwise, the app will crash on start.
