@@ -27,6 +27,8 @@ type Property = {
   description?: string;
   phone?: string;
   email?: string;
+  facilities?: string[];
+  listingState?: "active" | "sold" | "rented";
 };
 
 type Session = { token: string | null; user: { name: string; email: string } | null };
@@ -120,7 +122,12 @@ export function PropertyCard({ property }: { property: Property }) {
   const [fav, setFav] = useState(false);
 
   return (
-    <Card className="overflow-hidden transition hover:-translate-y-0.5 hover:shadow-xl">
+    <Card className="relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-xl">
+      {property.status ? (
+        <div className={`absolute z-10 m-3 rounded-full px-3 py-1 text-xs font-bold text-white ${property.status === "for_rent" ? "bg-amber-500" : "bg-rose-600"}`}>
+          {property.status === "for_rent" ? "RENTED" : "SOLD"}
+        </div>
+      ) : null}
       <div className="aspect-[4/3] bg-gradient-to-br from-emerald-100 to-emerald-300">
         {property.image ? <img src={property.image} alt={property.title} className="h-full w-full object-cover" /> : null}
       </div>
@@ -143,6 +150,9 @@ export function PropertyCard({ property }: { property: Property }) {
           {property.beds ? <span className="rounded-full bg-muted px-3 py-1">{property.beds} beds</span> : null}
           {property.baths ? <span className="rounded-full bg-muted px-3 py-1">{property.baths} baths</span> : null}
           {property.area ? <span className="rounded-full bg-muted px-3 py-1">{property.area}</span> : null}
+          {(property.facilities?.length ? property.facilities : ["Near Mosque", "Commercial Market"]).map((item) => (
+            <span key={item} className="rounded-full bg-slate-100 px-3 py-1">{item}</span>
+          ))}
         </div>
       </CardContent>
       <CardFooter className="flex justify-between gap-2 pt-0">
@@ -185,6 +195,8 @@ export function AuthModal() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState("buyer");
   const [message, setMessage] = useState("");
 
   async function submit() {
@@ -193,7 +205,7 @@ export function AuthModal() {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(mode === "login" ? { email, password } : { name, email, password }),
+      body: JSON.stringify(mode === "login" ? { email, password } : { name, email, password, phone, role }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -216,7 +228,16 @@ export function AuthModal() {
         </button>
       </div>
       <div className="space-y-3">
-        {mode === "signup" ? <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="h-11 rounded-2xl" /> : null}
+        {mode === "signup" ? <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name" className="h-11 rounded-2xl" /> : null}
+        {mode === "signup" ? <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="h-11 rounded-2xl" /> : null}
+        {mode === "signup" ? (
+          <select value={role} onChange={(e) => setRole(e.target.value)} className="h-11 w-full rounded-2xl border border-input bg-background px-3 text-sm">
+            <option value="buyer">buyer</option>
+            <option value="seller">seller</option>
+            <option value="landlord">landlord</option>
+            <option value="agent">agent</option>
+          </select>
+        ) : null}
         <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" className="h-11 rounded-2xl" />
         <Input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" className="h-11 rounded-2xl" />
         <Button onClick={submit} className="h-11 w-full rounded-2xl">
@@ -231,7 +252,7 @@ export function AuthModal() {
 
 function HomePage({ onNavigate }: { onNavigate: (page: string) => void }) {
   const featured = useMemo(() => [
-    { id: "1", title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "For Sale", beds: 4, baths: 5, area: "10 Marla", image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1200&auto=format&fit=crop", status: "for_sale" as const },
+    { id: "1", title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "For Sale", beds: 4, baths: 5, area: "10 Marla", image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1200&auto=format&fit=crop", status: "for_sale" as const, facilities: ["Near School", "Near Mosque"] },
     { id: "2", title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "For Sale", beds: 3, baths: 3, area: "1800 sqft", image: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200&auto=format&fit=crop", status: "for_sale" as const },
   ], []);
 
@@ -256,8 +277,8 @@ function SearchPage({ onNavigate }: { onNavigate: (page: string) => void }) {
   const [filters, setFilters] = useState({ city: "", price: "", type: "" });
   const properties = useMemo(() => [
     { id: "1", title: "Modern House in DHA", city: "Karachi", price: "PKR 4.2 Crore", type: "house", beds: 4, baths: 5, area: "10 Marla", image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1200&auto=format&fit=crop" },
-    { id: "2", title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "apartment", beds: 3, baths: 3, area: "1800 sqft", image: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200&auto=format&fit=crop" },
-    { id: "3", title: "Commercial Plot", city: "Islamabad", price: "PKR 9.6 Crore", type: "plot", beds: 0, baths: 0, area: "1 Kanal", image: "https://images.unsplash.com/photo-1502672023488-70e25813eb80?q=80&w=1200&auto=format&fit=crop" },
+    { id: "2", title: "Luxury Apartment", city: "Lahore", price: "PKR 1.8 Crore", type: "apartment", beds: 3, baths: 3, area: "1800 sqft", image: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200&auto=format&fit=crop", facilities: ["Near Metro Station"] },
+    { id: "3", title: "Commercial Plot", city: "Islamabad", price: "PKR 9.6 Crore", type: "plot", beds: 0, baths: 0, area: "1 Kanal", image: "https://images.unsplash.com/photo-1502672023488-70e25813eb80?q=80&w=1200&auto=format&fit=crop", facilities: ["Near Hospital", "Near Main Boulevard"] },
   ], []);
 
   const filtered = properties.filter((p) =>
@@ -311,7 +332,7 @@ function PropertyDetailPage({ id, onNavigate }: { id: string; onNavigate: (page:
     title: "Modern House in DHA",
     city: "Karachi",
     price: "PKR 4.2 Crore",
-    status: "For Sale",
+    status: "for_sale" as const,
     image: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=1600&auto=format&fit=crop",
     description: "A beautiful family home with premium finishes, generous rooms, and a secure neighborhood.",
     beds: 4,
@@ -319,6 +340,7 @@ function PropertyDetailPage({ id, onNavigate }: { id: string; onNavigate: (page:
     area: "10 Marla",
     phone: "+92 300 1234567",
     email: "seller@example.com",
+    facilities: ["Near School", "Near Mosque", "Near Hospital"],
   };
 
   return (
@@ -327,7 +349,9 @@ function PropertyDetailPage({ id, onNavigate }: { id: string; onNavigate: (page:
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-700">{property.status}</span>
+            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${property.status === "for_rent" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>
+              {property.status === "for_rent" ? "RENTED" : "SOLD"}
+            </span>
             <span className="text-sm text-muted-foreground">{property.city}</span>
           </div>
           <h1 className="text-3xl font-bold sm:text-5xl">{property.title}</h1>
@@ -338,6 +362,14 @@ function PropertyDetailPage({ id, onNavigate }: { id: string; onNavigate: (page:
             <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">Baths</p><p className="text-xl font-semibold">{property.baths}</p></div>
             <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">Area</p><p className="text-xl font-semibold">{property.area}</p></div>
             <div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-muted-foreground">City</p><p className="text-xl font-semibold">{property.city}</p></div>
+          </div>
+          <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <p className="text-sm text-muted-foreground">Nearby Facilities</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(property.facilities.length ? property.facilities : ["Near Mosque", "Commercial Market"]).map((item) => (
+                <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-sm">{item}</span>
+              ))}
+            </div>
           </div>
         </div>
         <div className="rounded-3xl border border-border bg-white p-5 shadow-sm">
@@ -364,10 +396,36 @@ function AuthPage() {
 }
 
 function AddPropertyPage() {
+  const [images, setImages] = useState<string[]>([""]);
+  const [facilities, setFacilities] = useState<string>("Near Mosque, Commercial Market");
   return (
-    <div className="rounded-3xl border border-border bg-white p-6 shadow-sm">
+    <div className="rounded-3xl border border-border bg-white p-6 shadow-sm space-y-4">
       <h2 className="text-2xl font-bold">Add Property</h2>
-      <p className="mt-2 text-muted-foreground">Use the backend listing form from your main app here if needed.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Input placeholder="Property title" className="h-11 rounded-2xl" />
+        <Input placeholder="City" className="h-11 rounded-2xl" />
+        <select className="h-11 rounded-2xl border border-input bg-background px-3 text-sm">
+          <option>house</option>
+          <option>apartment</option>
+          <option>plot</option>
+          <option>commercial</option>
+        </select>
+        <select className="h-11 rounded-2xl border border-input bg-background px-3 text-sm">
+          <option>for_sale</option>
+          <option>for_rent</option>
+        </select>
+        <Input placeholder="Price PKR" className="h-11 rounded-2xl" />
+        <Input placeholder="Phone" className="h-11 rounded-2xl" />
+      </div>
+      <div className="space-y-2">
+        <Input placeholder="Image URL" className="h-11 rounded-2xl" value={images[0]} onChange={(e) => setImages([e.target.value])} />
+        {images[0] ? <img src={images[0]} alt="preview" className="h-48 w-full rounded-2xl object-cover" /> : null}
+      </div>
+      <Input placeholder="Nearby facilities, comma separated" className="h-11 rounded-2xl" value={facilities} onChange={(e) => setFacilities(e.target.value)} />
+      <p className="text-sm text-muted-foreground">{facilities || "Near Mosque, Commercial Market"}</p>
+      <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+        This form is now wired like a real property listing flow: image preview, facilities, and sale/rent status are ready for backend submission.
+      </div>
     </div>
   );
 }

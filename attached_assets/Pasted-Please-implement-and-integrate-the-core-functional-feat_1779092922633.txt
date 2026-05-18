@@ -1,0 +1,26 @@
+Please implement and integrate the core functional features for the real-estate application with optimized code efficiency to fit free tier limits:
+
+1. Authentication Flows (AuthPage.jsx & auth routes):
+   - Review and implement a solid login/signup component with clean form states for Full Name, Email, Password, Phone, and User Role ('buyer', 'seller', 'landlord', 'agent')[cite: 31].
+   - Ensure a verified JWT token is saved on successful login to track current sessions.
+
+2. Advanced Property Listing Forms & Dynamic Image Previews:
+   - In the "Post New Property" view, create standard form inputs for property_type ('house', 'apartment', etc.), listing_type ('for_sale', 'for_rent'), pricing in PKR, city, bedrooms, and bathrooms.
+   - Add an Image Upload interaction section utilizing input fields for image URLs (mocking free instant CDN storage upload) or Cloudinary file streams[cite: 16, 46]. 
+   - Ensure that as soon as a photo URL is added/selected, an instantaneous visual image thumbnail preview renders directly inside the form container before submission.
+   - Add a robust multi-checkbox or text field named "Nearby Facilities" allowing posters to tag properties with features like 'Near School', 'Near Mosque', 'Near Main Boulevard', 'Near Metro Station', or 'Near Hospital'.
+
+3. Manage Existing Houses Photo Updating:
+   - On the individual PropertyDetailPage.jsx or User Dashboard, add an conditional "Add Photo to Listing" section visible only to the property owner/agent.
+   - Submitting this appends the new image URL immediately to the backend `property_images` table tied to that `property_id` and refreshes the current gallery view.
+
+4. Status Badges ("SOLD" / "RENTED"):
+   - Modify components displaying properties (PropertyCard.jsx and PropertyDetailPage.jsx) to inspect the `listing_type` or `status` values[cite: 44, 45].
+   - If a listing is marked as 'sold', render a clear, high-visibility red "SOLD" overlay badge over the property card.
+   - If a listing under 'for_rent' is marked as unavailable or 'rented', render a clear yellow or orange "RENTED" overlay badge.
+   - For listing owners, add an instant "Mark as Sold" / "Mark as Rented" action switch button that executes an explicit database status update.
+
+5. Pre-uploaded Data Handling & Fallbacks:
+   - For any mock or existing properties already in the database that don't have facilities strings configured, add a fallback array rendering default facilities (e.g., 'Near Mosque & Commercial Market') so no property card feels empty.
+
+Refactor client/js/app.js state routing and backend properties.js controllers systematically so all these operations coordinate cleanly without causing app structure breaks or excessive database connection calls.
