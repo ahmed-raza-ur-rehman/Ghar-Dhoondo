@@ -16,7 +16,6 @@ import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { useGetProperty, useAddFavorite, useRemoveFavorite } from "@workspace/api-client-react";
 import { useAuth } from "@/context/AuthContext";
-import { apiFetch } from "@/lib/api";
 
 function formatPKR(amount: number | string): string {
   const n = Number(amount);
@@ -70,15 +69,6 @@ export default function PropertyDetailScreen() {
       await addFavMutation.mutateAsync({ data: { propertyId: id! } });
     }
     setIsFavorited(!isFavorited);
-  }
-
-  async function revealContact() {
-    if (!isAuthenticated) {
-      router.push("/(tabs)/profile");
-      return;
-    }
-    const response = await apiFetch(`/api/properties/${id}`);
-    if (!response.ok) return;
   }
 
   function callAgent() {
