@@ -10,6 +10,9 @@ import { ObjectPermission } from "../lib/objectAcl";
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
+// Server-side Supabase storage helper (optional fast path)
+import { uploadFileToStorage, getPublicUrl } from "../lib/storage";
+
 /**
  * POST /storage/uploads/request-url
  *
@@ -129,3 +132,24 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
 });
 
 export default router;
+
+// POST /storage/upload-direct
+// Accepts JSON: { bucket, path, contentBase64, contentType }
+// Uploads directly via server-side StorageClient and returns public URL.
+router.post("/storage/upload-direct", async (req: Request, res: Response) => {
+  try {
+    const { bucket, path: objectPath, contentBase64, contentType } = req.body as any;
+    if (!bucket || !objectPath || !contentBase64) {
+      res.status(400).json({ error: "Missing required fields: bucket, path, contentBase64" });
+      return;
+    }
+
+    const buffer = Buffer.from(contentBase64, "base64");
+    const upload = await uploadFileToStorage(bucket, objectPath, buffer, contentType || "application/octet-stream");
+    const publicUrl = getPublicUrl(bucket, objectPath);
+    res.json({ upload, publicUrl });
+  } catch (err: any) {
+    req.log.error({ err }, "Direct upload failed");
+    res.status(500).json({ error: err.message || "Upload failed" });
+  }
+});
