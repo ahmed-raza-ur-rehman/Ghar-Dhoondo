@@ -14,7 +14,9 @@ export function authenticateToken(
   next: NextFunction,
 ) {
   const authHeader = req.headers["authorization"];
-  const token = authHeader?.split(" ")[1];
+  const bearerToken = authHeader?.split(" ")[1];
+  const cookieToken = typeof req.cookies?.auth_token === "string" ? req.cookies.auth_token : undefined;
+  const token = bearerToken || cookieToken;
 
   if (!token) {
     res.status(401).json({ message: "Access token required" });
